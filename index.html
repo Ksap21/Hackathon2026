@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StudySync — Student Study Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/main.css"/>
+  <link rel="stylesheet" href="css/dashboard.css"/>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">S</div>
+        <span class="brand-name">Study<strong>Sync</strong></span>
+      </div>
+      <nav class="sidebar-nav">
+        <span class="nav-group-label">Main</span>
+        <a href="index.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="pages/chat.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+          AI Study Assistant
+          <span class="nav-badge">AI</span>
+        </a>
+        <a href="pages/attendance.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          Attendance
+        </a>
+        <a href="pages/groups.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+          Study Groups
+        </a>
+        <span class="nav-group-label" style="margin-top:20px">Coming Soon</span>
+        <a href="#" class="nav-link disabled">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Study Planner
+        </a>
+        <a href="#" class="nav-link disabled">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 6v12M2 12h20"/></svg>
+          Flashcards
+        </a>
+        <a href="#" class="nav-link disabled">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Quiz Analytics
+        </a>
+      </nav>
+      <div class="sidebar-user">
+        <div class="user-avatar">JS</div>
+        <div class="user-info">
+          <span class="user-name">Jordan Smith</span>
+          <span class="user-sub">Sophomore · CS Major</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="topbar-title">
+          <h1>Dashboard</h1>
+          <span id="todayDate"></span>
+        </div>
+        <div class="topbar-actions">
+          <a href="pages/attendance.html" class="btn btn-checkin pulse-btn">✅ Daily Check-In</a>
+          <div class="topbar-avatar">JS</div>
+        </div>
+      </header>
+
+      <main class="page-content" id="mainContent">
+
+        <!-- Welcome Banner -->
+        <div class="welcome-banner">
+          <div class="welcome-text">
+            <h2>Good morning, Jordan! 👋</h2>
+            <p>Here's your academic overview for today. Stay focused — you've got this.</p>
+          </div>
+          <div class="welcome-visual">
+            <div class="gpa-ring">
+              <svg viewBox="0 0 80 80" width="80" height="80">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="#e0e7ff" stroke-width="8"/>
+                <circle cx="40" cy="40" r="34" fill="none" stroke="#4f46e5" stroke-width="8" stroke-dasharray="180 214" stroke-dashoffset="53" stroke-linecap="round"/>
+              </svg>
+              <div class="gpa-label"><strong>3.7</strong><span>GPA</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="stats-grid">
+          <div class="stat-card" style="--accent:#4f46e5;--accent-bg:#eef2ff">
+            <div class="stat-icon" style="background:var(--accent-bg)">📚</div>
+            <div class="stat-body">
+              <div class="stat-value">5</div>
+              <div class="stat-label">Active Classes</div>
+            </div>
+            <div class="stat-trend up">↑ On track</div>
+          </div>
+          <div class="stat-card" style="--accent:#059669;--accent-bg:#d1fae5">
+            <div class="stat-icon" style="background:var(--accent-bg)">✅</div>
+            <div class="stat-body">
+              <div class="stat-value">87%</div>
+              <div class="stat-label">Attendance Rate</div>
+            </div>
+            <div class="stat-trend up">↑ Good standing</div>
+          </div>
+          <div class="stat-card" style="--accent:#7c3aed;--accent-bg:#ede9fe">
+            <div class="stat-icon" style="background:var(--accent-bg)">💬</div>
+            <div class="stat-body">
+              <div class="stat-value">3</div>
+              <div class="stat-label">Study Groups</div>
+            </div>
+            <div class="stat-trend">Active</div>
+          </div>
+          <div class="stat-card" style="--accent:#d97706;--accent-bg:#fef3c7">
+            <div class="stat-icon" style="background:var(--accent-bg)">🤖</div>
+            <div class="stat-body">
+              <div class="stat-value">12</div>
+              <div class="stat-label">AI Sessions</div>
+            </div>
+            <div class="stat-trend up">↑ This week</div>
+          </div>
+        </div>
+
+        <!-- Two columns -->
+        <div class="content-grid">
+          <!-- Classes -->
+          <div class="card classes-card">
+            <div class="card-header">
+              <h3>My Classes</h3>
+              <button class="btn btn-sm btn-ghost">+ Add Class</button>
+            </div>
+            <div class="class-list" id="classList"></div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="right-col">
+            <!-- Quick Actions -->
+            <div class="card quick-actions-card">
+              <div class="card-header"><h3>Quick Actions</h3></div>
+              <div class="actions-grid">
+                <a href="pages/chat.html" class="action-btn action-ai">
+                  <span>🤖</span><br/>AI Study Assistant
+                </a>
+                <a href="pages/attendance.html" class="action-btn action-check">
+                  <span>✅</span><br/>Check In
+                </a>
+                <a href="pages/groups.html" class="action-btn action-group">
+                  <span>💬</span><br/>Study Groups
+                </a>
+                <a href="#" class="action-btn action-plan" style="opacity:.5;pointer-events:none">
+                  <span>📅</span><br/>Planner
+                </a>
+              </div>
+            </div>
+
+            <!-- Today's Schedule -->
+            <div class="card schedule-card">
+              <div class="card-header"><h3>Today's Schedule</h3></div>
+              <div class="schedule-list" id="scheduleList"></div>
+            </div>
+
+            <!-- Study Tip -->
+            <div class="card tip-card">
+              <div class="tip-header">💡 Study Tip of the Day</div>
+              <p id="studyTip"></p>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Checkin prompt -->
+  <div class="checkin-toast" id="checkinToast">
+    <div class="toast-icon">📋</div>
+    <div class="toast-body">
+      <strong>Haven't checked in today!</strong>
+      <span>Log your attendance now</span>
+    </div>
+    <a href="pages/attendance.html" class="btn btn-sm btn-primary">Check In</a>
+    <button class="toast-close" onclick="document.getElementById('checkinToast').style.display='none'">✕</button>
+  </div>
+
+  <script src="js/main.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
