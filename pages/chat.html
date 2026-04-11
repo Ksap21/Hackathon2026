@@ -71,7 +71,10 @@
         <div class="chat-history">
           <div class="chat-history-header">
             <h3>History</h3>
-            <button class="btn btn-sm btn-ghost" id="newChatBtn">+ New</button>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-sm btn-ghost" id="newChatBtn">+ New</button>
+              <button class="btn btn-sm btn-ghost" id="clearHistoryBtn" style="color:#e05a5a" title="Clear all history">🗑</button>
+            </div>
           </div>
           <div class="history-list" id="historyList"></div>
         </div>

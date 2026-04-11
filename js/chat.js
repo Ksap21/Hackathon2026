@@ -1,6 +1,6 @@
-// ─── AI Chat JS with Gemini API ───────────────────────────────────────────────
+// ─── AI Chat JS with Mistral API ──────────────────────────────────────────────
 (function () {
-  const API_KEY = "AIzaSyDd3EbnjKrtfVegGiEUQca30LRLlLIN_gs";
+  const API_KEY = "r8l6xNDINWTPPIifFOXNI4fKKoaZY0zm";
 
   let chatHistory = []; // [{role: "user"|"model", text: ""}]
   let uploadedFile = null;
@@ -136,48 +136,49 @@
   }
 
   // =========================
-  // Gemini API — multi-turn
+  // Mistral API — multi-turn
   // =========================
-  async function askGemini(userMessage) {
+  async function askChatGPT(userMessage) {
     let systemText =
       "You are StudySync AI, a helpful and encouraging study assistant for college students. Keep answers clear, structured, and study-focused.";
     if (uploadedFile) {
       systemText += ` The student has uploaded a ${uploadedFile.type} called "${uploadedFile.name}". Reference it where relevant.`;
     }
 
-    // Build contents: full conversation history + new message
-    const contents = [
+    // Build messages: system prompt + full conversation history + new message
+    const messages = [
+      { role: "system", content: systemText },
       ...chatHistory.map((msg) => ({
-        role: msg.role,
-        parts: [{ text: msg.text }],
+        role: msg.role === "assistant" ? "assistant" : "user",
+        content: msg.text,
       })),
-      { role: "user", parts: [{ text: userMessage }] },
+      { role: "user", content: userMessage },
     ];
 
     try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemText }] },
-            contents,
-          }),
-        }
-      );
+      const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: "mistral-small-latest",
+          messages,
+        }),
+      });
 
       const data = await response.json();
 
       if (data.error) {
-        console.error("Gemini error:", data.error);
+        console.error("Mistral error:", data.error);
         return `⚠️ API Error: ${data.error.message}`;
       }
 
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response received. Please try again.";
+      return data.choices?.[0]?.message?.content || "No response received. Please try again.";
     } catch (error) {
-      console.error("Gemini Error:", error);
-      return "Error connecting to Gemini API. Please check your connection.";
+      console.error("Mistral Error:", error);
+      return "Error connecting to Mistral API. Please check your connection.";
     }
   }
 
@@ -227,10 +228,40 @@
       const item = document.createElement("div");
       item.className =
         "history-item" + (session.id === currentSessionId ? " active" : "");
-      item.innerHTML = `<div class="history-title">${session.title}</div><div class="history-date">${session.date}</div>`;
-      item.addEventListener("click", () => loadSession(session.id));
+      item.innerHTML = `
+        <div style="flex:1;min-width:0">
+          <div class="history-title">${session.title}</div>
+          <div class="history-date">${session.date}</div>
+        </div>
+        <span class="history-delete" data-id="${session.id}" title="Delete">✕</span>
+      `;
+      item.addEventListener("click", (e) => {
+        if (e.target.classList.contains("history-delete")) return;
+        loadSession(session.id);
+      });
+      item.querySelector(".history-delete").addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteSession(session.id);
+      });
       historyList.appendChild(item);
     });
+  }
+
+  function deleteSession(sessionId) {
+    sessions = sessions.filter((s) => s.id !== sessionId);
+    localStorage.setItem("studysync_sessions", JSON.stringify(sessions));
+    if (currentSessionId === sessionId) {
+      startNewChat();
+    } else {
+      renderHistory();
+    }
+  }
+
+  function clearAllHistory() {
+    if (!confirm("Delete all chat history? This cannot be undone.")) return;
+    sessions = [];
+    localStorage.removeItem("studysync_sessions");
+    startNewChat();
   }
 
   function loadSession(sessionId) {
@@ -279,14 +310,13 @@
     addMessage("user", text);
     const typingRow = addMessage("ai", "", true);
 
-    const response = await askGemini(text);
+    const response = await askChatGPT(text);
 
     typingRow.remove();
     addMessage("ai", response);
 
-    // Save to history (role: "model" is required by Gemini API)
     chatHistory.push({ role: "user", text });
-    chatHistory.push({ role: "model", text: response });
+    chatHistory.push({ role: "assistant", text: response });
 
     saveSession();
 
@@ -314,6 +344,7 @@
   });
 
   document.getElementById("newChatBtn").addEventListener("click", startNewChat);
+  document.getElementById("clearHistoryBtn").addEventListener("click", clearAllHistory);
 
   // =========================
   // Init
