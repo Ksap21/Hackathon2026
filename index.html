@@ -83,15 +83,6 @@
             <h2>Good morning, Jordan! 👋</h2>
             <p>Here's your academic overview for today. Stay focused — you've got this.</p>
           </div>
-          <div class="welcome-visual">
-            <div class="gpa-ring">
-              <svg viewBox="0 0 80 80" width="80" height="80">
-                <circle cx="40" cy="40" r="34" fill="none" stroke="#e0e7ff" stroke-width="8"/>
-                <circle cx="40" cy="40" r="34" fill="none" stroke="#4f46e5" stroke-width="8" stroke-dasharray="180 214" stroke-dashoffset="53" stroke-linecap="round"/>
-              </svg>
-              <div class="gpa-label"><strong>3.7</strong><span>GPA</span></div>
-            </div>
-          </div>
         </div>
 
         <!-- Stats Row -->
@@ -99,7 +90,7 @@
           <div class="stat-card" style="--accent:#4f46e5;--accent-bg:#eef2ff">
             <div class="stat-icon" style="background:var(--accent-bg)">📚</div>
             <div class="stat-body">
-              <div class="stat-value">5</div>
+              <div class="stat-value" id="statActiveClasses">—</div>
               <div class="stat-label">Active Classes</div>
             </div>
             <div class="stat-trend up">↑ On track</div>
@@ -107,10 +98,10 @@
           <div class="stat-card" style="--accent:#059669;--accent-bg:#d1fae5">
             <div class="stat-icon" style="background:var(--accent-bg)">✅</div>
             <div class="stat-body">
-              <div class="stat-value">87%</div>
+              <div class="stat-value" id="statAttendanceRate">—</div>
               <div class="stat-label">Attendance Rate</div>
             </div>
-            <div class="stat-trend up">↑ Good standing</div>
+            <div class="stat-trend up" id="statAttendanceTrend">↑ Good standing</div>
           </div>
           <div class="stat-card" style="--accent:#7c3aed;--accent-bg:#ede9fe">
             <div class="stat-icon" style="background:var(--accent-bg)">💬</div>
@@ -181,7 +172,7 @@
   </div>
 
   <!-- Checkin prompt -->
-  <div class="checkin-toast" id="checkinToast">
+  <div class="checkin-toast" id="checkinToast" style="display:none">
     <div class="toast-icon">📋</div>
     <div class="toast-body">
       <strong>Haven't checked in today!</strong>

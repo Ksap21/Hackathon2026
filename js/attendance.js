@@ -4,15 +4,20 @@
     function parseSyllabusDays(daysStr) {
         if (!daysStr) return [];
         const map = {
-            mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday',
-            thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
-            monday: 'Monday', tuesday: 'Tuesday', wednesday: 'Wednesday',
-            thursday: 'Thursday', friday: 'Friday', saturday: 'Saturday', sunday: 'Sunday'
+            m: 'Monday',  mo: 'Monday',  mon: 'Monday',  monday: 'Monday',
+            t: 'Tuesday', tu: 'Tuesday', tue: 'Tuesday', tues: 'Tuesday', tuesday: 'Tuesday',
+            w: 'Wednesday', we: 'Wednesday', wed: 'Wednesday', wednesday: 'Wednesday',
+            r: 'Thursday', th: 'Thursday', thu: 'Thursday', thur: 'Thursday', thurs: 'Thursday', thursday: 'Thursday',
+            f: 'Friday',  fr: 'Friday',  fri: 'Friday',  friday: 'Friday',
+            s: 'Saturday', sa: 'Saturday', sat: 'Saturday', saturday: 'Saturday',
+            u: 'Sunday',  su: 'Sunday',  sun: 'Sunday',  sunday: 'Sunday',
         };
         const parts = Array.isArray(daysStr)
             ? daysStr
-            : daysStr.split(/[\/,\s]+/);
-        return parts.map(d => map[d.toLowerCase().trim()] || null).filter(Boolean);
+            : daysStr.split(/[\/,;\s\-&]+/);
+        return [...new Set(
+            parts.map(d => map[d.toLowerCase().trim().replace(/\.$/, '')] || null).filter(Boolean)
+        )];
     }
 
     function parseSyllabusTime(timeStr) {
@@ -136,9 +141,18 @@
     function renderApp() {
         calculateStreak();
         renderStats();
-        renderClassesTable(); // NEW: Show added classes explicitly
-        renderHistoryTable(); 
-        
+        renderClassesTable();
+        renderHistoryTable();
+
+        const resetBtn = document.getElementById('resetHistoryBtn');
+        if (resetBtn) {
+            resetBtn.onclick = () => {
+                if (!confirm('Clear all attendance history? This cannot be undone.')) return;
+                localStorage.removeItem('sync_history');
+                renderApp();
+            };
+        }
+
         const card = document.getElementById('checkinCard');
         if (!card) return;
 
