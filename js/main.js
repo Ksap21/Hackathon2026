@@ -63,13 +63,7 @@ function closeModal() {
 // Global data store (simulated — replace with API calls)
 const Store = {
   user: { name: 'Jordan Smith', initials: 'JS', major: 'CS', year: 'Sophomore' },
-  classes: [
-    { id: 1, name: 'Cybersecurity Fundamentals', code: 'CIS 410', prof: 'Dr. Williams', time: '2:00 PM', days: 'Mon/Wed/Fri', room: 'SCI 204', color: '#4f46e5', status: 'upcoming', email: 'williams@university.edu' },
-    { id: 2, name: 'Calculus II', code: 'MATH 202', prof: 'Prof. Chen', time: '10:00 AM', days: 'Tue/Thu', room: 'MATH 101', color: '#059669', status: 'attended', email: 'chen@university.edu' },
-    { id: 3, name: 'Intro to Psychology', code: 'PSY 301', prof: 'Dr. Martinez', time: '1:00 PM', days: 'Mon/Wed', room: 'HUM 305', color: '#7c3aed', status: 'missed', email: 'martinez@university.edu' },
-    { id: 4, name: 'Technical Writing', code: 'ENG 220', prof: 'Prof. Adams', time: '3:30 PM', days: 'Tue/Thu', room: 'ENG 102', color: '#d97706', status: 'upcoming', email: 'adams@university.edu' },
-    { id: 5, name: 'Data Structures', code: 'CS 301', prof: 'Dr. Park', time: '9:00 AM', days: 'Mon/Wed/Fri', room: 'CS 210', color: '#dc2626', status: 'attended', email: 'park@university.edu' },
-  ],
+  classes: [],
   studyTips: [
     "The Pomodoro Technique — study for 25 minutes, then take a 5-minute break. Repeat 4 times, then take a longer break.",
     "Active recall beats passive reading. Quiz yourself instead of re-reading your notes.",

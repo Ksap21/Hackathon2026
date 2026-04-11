@@ -1,12 +1,57 @@
 // ─── StudySync Attendance, Scheduler & File Storage JS ────────────────────────
 (function() {
+    // ── Syllabus format converters ───────────────────────────────────────────────
+    function parseSyllabusDays(daysStr) {
+        if (!daysStr) return [];
+        const map = {
+            mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday',
+            thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday',
+            monday: 'Monday', tuesday: 'Tuesday', wednesday: 'Wednesday',
+            thursday: 'Thursday', friday: 'Friday', saturday: 'Saturday', sunday: 'Sunday'
+        };
+        const parts = Array.isArray(daysStr)
+            ? daysStr
+            : daysStr.split(/[\/,\s]+/);
+        return parts.map(d => map[d.toLowerCase().trim()] || null).filter(Boolean);
+    }
+
+    function parseSyllabusTime(timeStr) {
+        if (!timeStr) return '';
+        const m = timeStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+        if (!m) return '';
+        let h = parseInt(m[1]);
+        const ampm = (m[3] || '').toUpperCase();
+        if (ampm === 'PM' && h !== 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        return `${String(h).padStart(2, '0')}:${m[2]}`;
+    }
+
+    function addOneHour(hhmm) {
+        if (!hhmm) return '';
+        const [h, min] = hhmm.split(':').map(Number);
+        return `${String(Math.min(h + 1, 23)).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    }
+
     // 1. Data Store
     const Store = {
-        getClasses: () => JSON.parse(localStorage.getItem('sync_classes')) || [],
+        getClasses: () => {
+            const manual = JSON.parse(localStorage.getItem('sync_classes')) || [];
+            const syllabus = JSON.parse(localStorage.getItem('studysync_calendar')) || [];
+            const converted = syllabus.map(e => ({
+                name: e.name || e.course || 'Unnamed Class',
+                profEmail: e.profEmail || e.email || '',
+                days: parseSyllabusDays(e.days),
+                startTime: parseSyllabusTime(e.time),
+                endTime: addOneHour(parseSyllabusTime(e.time)),
+                fromSyllabus: true,
+            }));
+            const manualNames = new Set(manual.map(c => c.name));
+            return [...manual, ...converted.filter(c => !manualNames.has(c.name))];
+        },
         saveClass: (cls) => {
-            const classes = Store.getClasses();
-            classes.push(cls);
-            localStorage.setItem('sync_classes', JSON.stringify(classes));
+            const manual = JSON.parse(localStorage.getItem('sync_classes')) || [];
+            manual.push(cls);
+            localStorage.setItem('sync_classes', JSON.stringify(manual));
         },
         getHistory: () => JSON.parse(localStorage.getItem('sync_history')) || [],
         saveHistory: (record) => {
@@ -47,10 +92,13 @@
         const classes = Store.getClasses();
 
         classes.forEach(cls => {
-            if (!cls.days.includes(dayName)) return;
+            try {
+            if (!Array.isArray(cls.days) || !cls.days.includes(dayName)) return;
+            if (!cls.startTime || !cls.endTime) return;
 
             const [startH, startM] = cls.startTime.split(':').map(Number);
             const [endH, endM] = cls.endTime.split(':').map(Number);
+            if (isNaN(startH) || isNaN(endH)) return;
             
             const classStart = new Date(now); classStart.setHours(startH, startM, 0);
             const classEnd = new Date(now); classEnd.setHours(endH, endM, 0);
@@ -73,52 +121,15 @@
             if (now >= classEnd) {
                 const history = Store.getHistory();
                 const alreadyLogged = history.find(h => h.date === now.toLocaleDateString() && h.className === cls.name);
-                
+
                 if (!alreadyLogged && state.checkinStep === 'none') {
                     state.activeClass = cls;
                     state.checkinStep = 'ask';
                     renderApp();
                 }
             }
+            } catch (e) { console.warn('checkSchedule skipped a class:', e); }
         });
-    }
-
-    // --- FILE EXPORT / IMPORT FIXES ---
-    function exportData(e) {
-        if(e) e.preventDefault(); // Stop any form submission
-        try {
-            const data = {
-                classes: Store.getClasses(),
-                history: Store.getHistory(),
-                streak: state.streak
-            };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
-            const downloadAnchorNode = document.createElement('a');
-            downloadAnchorNode.setAttribute("href", dataStr);
-            downloadAnchorNode.setAttribute("download", "studysync_backup.json");
-            document.body.appendChild(downloadAnchorNode); // Required for Firefox
-            downloadAnchorNode.click();
-            downloadAnchorNode.remove();
-        } catch (error) {
-            console.error("Export failed:", error);
-            alert("There was an error exporting your data.");
-        }
-    }
-
-    function importData(file) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const data = JSON.parse(e.target.result);
-                localStorage.setItem('sync_classes', JSON.stringify(data.classes || []));
-                localStorage.setItem('sync_history', JSON.stringify(data.history || []));
-                alert("Data successfully loaded!");
-                renderApp();
-            } catch (err) {
-                alert("Invalid file format. Please upload a valid JSON backup.");
-            }
-        };
-        reader.readAsText(file);
     }
 
     // 4. UI Rendering
@@ -179,7 +190,7 @@
         classes.forEach(c => {
             html += `<tr>
                 <td style="padding:8px; border-bottom:1px solid #ddd;"><strong>${c.name}</strong></td>
-                <td style="padding:8px; border-bottom:1px solid #ddd;">${c.days.join(', ')}</td>
+                <td style="padding:8px; border-bottom:1px solid #ddd;">${Array.isArray(c.days) ? c.days.join(', ') : c.days}</td>
                 <td style="padding:8px; border-bottom:1px solid #ddd;">${c.startTime} - ${c.endTime}</td>
             </tr>`;
         });
@@ -279,26 +290,78 @@
                 <div style="text-align:center; padding: 20px;">
                     <h3>Dashboard Ready</h3>
                     <div style="display:flex; gap:10px; justify-content:center; margin-top:15px;">
-                        <button type="button" class="btn btn-primary" id="btnAddNewClass">+ Add Class</button>
+                        <button type="button" class="btn btn-primary" id="btnLogAttendance">📋 Log Attendance</button>
                     </div>
-                    
-                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
-                    
-                    <div style="text-align:left;">
-                        <strong>Data Backup:</strong><br>
-                        <button type="button" class="btn btn-sm btn-outline" id="btnExportData" style="margin-top:10px;">💾 Export Data</button>
-                        <label class="btn btn-sm btn-outline" style="margin-top:10px; display:inline-block; cursor:pointer;">
-                            📂 Import Data
-                            <input type="file" id="btnImportData" accept=".json" style="display:none;">
-                        </label>
-                    </div>
+
                 </div>
             `;
-            document.getElementById('btnAddNewClass').onclick = () => { state.view = 'add_class'; renderApp(); };
-            document.getElementById('btnExportData').onclick = exportData; // Fixed function
-            document.getElementById('btnImportData').onchange = (e) => {
-                if (e.target.files.length > 0) importData(e.target.files[0]);
+            document.getElementById('btnLogAttendance').onclick = () => { state.checkinStep = 'manual_form'; renderApp(); };
+        }
+        else if (state.checkinStep === 'manual_form') {
+            const classes = Store.getClasses();
+            const today = new Date().toISOString().split('T')[0];
+            const classOptions = classes.length > 0
+                ? classes.map(c => `<option value="${c.name}">${c.name}</option>`).join('')
+                : '<option disabled>No classes added yet</option>';
+
+            card.innerHTML = `
+                <div class="notes-form">
+                    <h3>📋 Log Attendance</h3>
+                    <div class="form-group" style="text-align:left; margin-top:15px;">
+                        <label class="form-label">Class</label>
+                        <select id="manualClass" class="form-select">
+                            <option value="" disabled selected>Select a class…</option>
+                            ${classOptions}
+                        </select>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-bottom:10px;">
+                        <div class="form-group" style="flex:1; text-align:left;">
+                            <label class="form-label">Date</label>
+                            <input type="date" id="manualDate" class="form-input" value="${today}">
+                        </div>
+                        <div class="form-group" style="flex:1; text-align:left;">
+                            <label class="form-label">Time</label>
+                            <input type="time" id="manualTime" class="form-input" value="">
+                        </div>
+                    </div>
+                    <div class="form-group" style="text-align:left; margin-bottom:10px;">
+                        <label class="form-label">Did you attend?</label>
+                        <div style="display:flex; gap:10px; margin-top:6px;">
+                            <button type="button" class="btn btn-primary" id="manualYes" style="flex:1;">✅ Attended</button>
+                            <button type="button" class="btn btn-outline" id="manualNo" style="flex:1; color:#dc2626; border-color:#dc2626;">❌ Absent</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-ghost" id="btnCancelManual" style="width:100%; margin-top:4px;">Cancel</button>
+                </div>
+            `;
+
+            document.getElementById('btnCancelManual').onclick = () => { state.checkinStep = 'none'; renderApp(); };
+
+            document.getElementById('manualClass').onchange = function () {
+                const selected = Store.getClasses().find(c => c.name === this.value);
+                if (selected && selected.startTime) {
+                    document.getElementById('manualTime').value = selected.startTime;
+                }
             };
+
+            function pickManual(attended) {
+                const cls = document.getElementById('manualClass').value;
+                const date = document.getElementById('manualDate').value;
+                const time = document.getElementById('manualTime').value;
+                if (!cls) { alert('Please select a class.'); return; }
+                state.activeClass = Store.getClasses().find(c => c.name === cls) || { name: cls, profEmail: '' };
+                state.manualDate = date ? new Date(date + 'T' + time).toLocaleDateString() : new Date().toLocaleDateString();
+                state.manualTime = time;
+                if (attended) {
+                    state.checkinStep = 'manual_notes';
+                } else {
+                    state.checkinStep = 'no_options';
+                }
+                renderApp();
+            }
+
+            document.getElementById('manualYes').onclick = () => pickManual(true);
+            document.getElementById('manualNo').onclick  = () => pickManual(false);
         }
         else if (state.checkinStep === 'ask') {
             const cls = state.activeClass;
@@ -342,6 +405,29 @@
                 handleAttendance(true, topicData, notesData);
             };
         }
+        else if (state.checkinStep === 'manual_notes') {
+            const cls = state.activeClass;
+            card.innerHTML = `
+                <div class="notes-form">
+                    <h3>📝 What did you learn?</h3>
+                    <p>Record a quick summary for <strong>${cls.name}</strong>.</p>
+                    <div class="form-group" style="text-align:left; margin-top:15px;">
+                        <label class="form-label">Main Topic</label>
+                        <input type="text" id="logTopic" class="form-input" placeholder="e.g., Binary Search Trees">
+                    </div>
+                    <div class="form-group" style="text-align:left;">
+                        <label class="form-label">Key Takeaways & Notes</label>
+                        <textarea id="logNotes" class="form-input" style="height:100px; resize:vertical;" placeholder="Write your notes here..."></textarea>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnSaveManualNotes" style="width:100%; margin-top:10px;">✅ Save Attendance & Notes</button>
+                    <button type="button" class="btn btn-ghost" id="btnSkipNotes" style="width:100%; margin-top:6px;">Skip Notes</button>
+                </div>
+            `;
+            document.getElementById('btnSaveManualNotes').onclick = () => {
+                handleAttendance(true, document.getElementById('logTopic').value, document.getElementById('logNotes').value);
+            };
+            document.getElementById('btnSkipNotes').onclick = () => handleAttendance(true, '', '');
+        }
         else if (state.checkinStep === 'no_options') {
             const cls = state.activeClass;
             const mailtoLink = `mailto:${cls.profEmail || ''}?subject=Absence Notification - ${cls.name}&body=Dear Professor,%0A%0AI apologize, but I was unable to attend ${cls.name} today. How can I best catch up?`;
@@ -365,14 +451,39 @@
     // Updated to accept notes data
     function handleAttendance(didAttend, topic = "", notes = "") {
         Store.saveHistory({
-            date: new Date().toLocaleDateString(),
+            date: state.manualDate || new Date().toLocaleDateString(),
             className: state.activeClass.name,
             attended: didAttend,
             topic: topic,
             notes: notes
         });
+        if (state.manualTime) {
+            const hhmm = state.manualTime;
+
+            // Update sync_classes if the class lives there
+            const manual = JSON.parse(localStorage.getItem('sync_classes') || '[]');
+            const mi = manual.findIndex(c => c.name === state.activeClass.name);
+            if (mi > -1) {
+                manual[mi].startTime = hhmm;
+                localStorage.setItem('sync_classes', JSON.stringify(manual));
+            }
+
+            // Update studysync_calendar if the class came from a syllabus
+            const calendar = JSON.parse(localStorage.getItem('studysync_calendar') || '[]');
+            const ci = calendar.findIndex(e => (e.name || e.course) === state.activeClass.name);
+            if (ci > -1) {
+                const [h, m] = hhmm.split(':').map(Number);
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                const displayH = h % 12 || 12;
+                calendar[ci].time = `${displayH}:${String(m).padStart(2, '0')} ${ampm}`;
+                localStorage.setItem('studysync_calendar', JSON.stringify(calendar));
+            }
+        }
+
         state.checkinStep = 'none';
         state.activeClass = null;
+        state.manualDate = null;
+        state.manualTime = null;
         renderApp();
     }
 

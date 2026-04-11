@@ -2,6 +2,69 @@
 (function () {
   const API_KEY = "r8l6xNDINWTPPIifFOXNI4fKKoaZY0zm";
 
+  // ── Document text extractors ─────────────────────────────────────────────────
+  async function extractPDF(file) {
+    const pdfjsLib = window["pdfjs-dist/build/pdf"];
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    let text = "";
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += content.items.map((item) => item.str).join(" ") + "\n";
+    }
+    return text.trim();
+  }
+
+  async function extractDOCX(file) {
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.extractRawText({ arrayBuffer });
+    return result.value.trim();
+  }
+
+  async function extractFileText(file) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".pdf")) return await extractPDF(file);
+    if (name.endsWith(".docx") || name.endsWith(".doc")) return await extractDOCX(file);
+    return await file.text();
+  }
+
+  // ── Syllabus → calendar ──────────────────────────────────────────────────────
+  const CLASS_COLORS = ["#4f46e5","#059669","#7c3aed","#d97706","#dc2626","#0891b2","#be185d"];
+
+  async function extractScheduleFromSyllabus(text) {
+    const prompt =
+      `Extract all recurring class schedule entries from this syllabus. ` +
+      `Return ONLY a JSON array — no markdown, no explanation. ` +
+      `Each object must have these keys: course, name, days, time, room, instructor, profEmail. ` +
+      `profEmail is the professor's email address. Use empty string for any unknown field.\n\nSyllabus:\n${text.slice(0, 6000)}`;
+
+    try {
+      const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: "mistral-small-latest",
+          messages: [{ role: "user", content: prompt }],
+        }),
+      });
+      const data = await res.json();
+      const raw = data.choices?.[0]?.message?.content || "[]";
+      const match = raw.match(/\[[\s\S]*\]/);
+      if (!match) return [];
+      const events = JSON.parse(match[0]);
+      return events.map((e, i) => ({ ...e, color: CLASS_COLORS[i % CLASS_COLORS.length] }));
+    } catch (err) {
+      console.error("Schedule extraction failed:", err);
+      return [];
+    }
+  }
+
   let chatHistory = []; // [{role: "user"|"model", text: ""}]
   let uploadedFile = null;
   let isLoading = false;
@@ -43,18 +106,46 @@
   // File upload
   // =========================
   function handleFileUpload(fileType) {
-    return function (e) {
+    return async function (e) {
       const file = e.target.files[0];
       if (!file) return;
-      uploadedFile = { name: file.name, type: fileType };
+
+      contextLabel.textContent = `⏳ Reading ${file.name}…`;
+      contextLabel.className = "badge badge-blue";
+
+      let content = "";
+      try {
+        content = await extractFileText(file);
+      } catch (err) {
+        console.error("File read error:", err);
+      }
+
+      uploadedFile = { name: file.name, type: fileType, content };
       renderFileBadge();
       contextLabel.textContent = `📎 ${fileType}: ${file.name}`;
       contextLabel.className = "badge badge-green";
-      setTimeout(() => {
+
+      setTimeout(async () => {
         addMessage(
           "ai",
-          `📎 I've loaded your ${fileType}: **${file.name}**\n\nWhat would you like to study first?`
+          `📎 I've read your ${fileType}: **${file.name}**\n\n${content ? "I can see the content — what would you like to study first?" : "I couldn't extract the text. Try a plain .txt file."}`
         );
+
+        if (fileType === "Syllabus" && content) {
+          addMessage("ai", "📅 Scanning syllabus for class schedule…");
+          const events = await extractScheduleFromSyllabus(content);
+          if (events.length > 0) {
+            const existing = JSON.parse(localStorage.getItem("studysync_calendar") || "[]");
+            localStorage.setItem("studysync_calendar", JSON.stringify([...existing, ...events]));
+            addMessage(
+              "ai",
+              `✅ Found **${events.length}** class${events.length > 1 ? "es" : ""} and added to your Dashboard schedule!\n\n` +
+              events.map((e) => `• **${e.course || e.name}** — ${e.days} ${e.time}${e.room ? ` · ${e.room}` : ""}`).join("\n")
+            );
+          } else {
+            addMessage("ai", "⚠️ Couldn't find a clear schedule in the syllabus. You can still ask me questions about it!");
+          }
+        }
       }, 400);
     };
   }
@@ -142,7 +233,13 @@
     let systemText =
       "You are StudySync AI, a helpful and encouraging study assistant for college students. Keep answers clear, structured, and study-focused.";
     if (uploadedFile) {
-      systemText += ` The student has uploaded a ${uploadedFile.type} called "${uploadedFile.name}". Reference it where relevant.`;
+      systemText += ` The student has uploaded a ${uploadedFile.type} called "${uploadedFile.name}".`;
+      if (uploadedFile.content) {
+        const MAX_CHARS = 8000;
+        const excerpt = uploadedFile.content.slice(0, MAX_CHARS);
+        const truncated = uploadedFile.content.length > MAX_CHARS ? "\n\n[Content truncated due to length]" : "";
+        systemText += ` Here is the full content of the file:\n\n${excerpt}${truncated}`;
+      }
     }
 
     // Build messages: system prompt + full conversation history + new message
