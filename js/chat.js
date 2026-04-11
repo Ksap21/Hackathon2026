@@ -1,6 +1,6 @@
 // ─── AI Chat JS with Gemini API ───────────────────────────────────────────────
 (function () {
-  const API_KEY = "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";
+  const API_KEY = "AIzaSyDd3EbnjKrtfVegGiEUQca30LRLlLIN_gs";
 
   let chatHistory = []; // [{role: "user"|"model", text: ""}]
   let uploadedFile = null;
@@ -136,34 +136,33 @@
   }
 
   // =========================
-  // Groq API — multi-turn
+  // Gemini API — multi-turn
   // =========================
-  async function askGroq(userMessage) {
+  async function askGemini(userMessage) {
     let systemText =
       "You are StudySync AI, a helpful and encouraging study assistant for college students. Keep answers clear, structured, and study-focused.";
     if (uploadedFile) {
       systemText += ` The student has uploaded a ${uploadedFile.type} called "${uploadedFile.name}". Reference it where relevant.`;
     }
 
-    // Build messages: system prompt + full conversation history + new message
-    const messages = [
-      { role: "system", content: systemText },
-      ...chatHistory.map((msg) => ({ role: msg.role, content: msg.text })),
-      { role: "user", content: userMessage },
+    // Build contents: full conversation history + new message
+    const contents = [
+      ...chatHistory.map((msg) => ({
+        role: msg.role,
+        parts: [{ text: msg.text }],
+      })),
+      { role: "user", parts: [{ text: userMessage }] },
     ];
 
     try {
       const response = await fetch(
-        "https://api.groq.com/openai/v1/chat/completions",
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${API_KEY}`,
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            messages,
+            system_instruction: { parts: [{ text: systemText }] },
+            contents,
           }),
         }
       );
@@ -171,18 +170,14 @@
       const data = await response.json();
 
       if (data.error) {
-        console.error("Groq error:", data.error);
+        console.error("Gemini error:", data.error);
         return `⚠️ API Error: ${data.error.message}`;
       }
 
-      if (!data.choices || !data.choices[0]) {
-        return "No response received. Please try again.";
-      }
-
-      return data.choices[0].message.content;
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response received. Please try again.";
     } catch (error) {
-      console.error("Groq Error:", error);
-      return "Error connecting to Groq API. Please check your connection.";
+      console.error("Gemini Error:", error);
+      return "Error connecting to Gemini API. Please check your connection.";
     }
   }
 
@@ -284,14 +279,14 @@
     addMessage("user", text);
     const typingRow = addMessage("ai", "", true);
 
-    const response = await askGroq(text);
+    const response = await askGemini(text);
 
     typingRow.remove();
     addMessage("ai", response);
 
     // Save to history (role: "model" is required by Gemini API)
     chatHistory.push({ role: "user", text });
-    chatHistory.push({ role: "assistant", text: response });
+    chatHistory.push({ role: "model", text: response });
 
     saveSession();
 
